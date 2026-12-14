@@ -1,0 +1,170 @@
+// Лабораторна робота №6. Алгоритмізація та програмування
+// Тема: "Реалізація алгоритмів обробки одновимірних масивів мовою C++"
+// Виконав: Ветров Станіслав Олександрович (група 310)
+// Варіанти: Завдання 1 - Array37 (кількість ділянок, на яких елементи зростають);
+//           Завдання 2 - Array101 (вставка нульового елемента перед елементом з номером K).
+
+#include <iostream>
+#include <iomanip>
+#include <limits>
+#include <string>
+#include <cstdlib>
+
+using namespace std;
+
+const int N = 50;           // максимальний розмір вхідного масиву (за методичними вказівками)
+const int MAX_SIZE = N + 1; // розмір масиву з запасом на один елемент (для вставки в завданні 2)
+
+// ================= ОГОЛОШЕННЯ ФУНКЦІЙ (ДО main) =================
+
+// Введення цілого числа з консолі в діапазоні [lo, hi] (повторює запит при помилці)
+int input_int_range(const string &prompt, int lo, int hi);
+// Введення дійсного числа з консолі (повторює запит при помилці)
+double input_double(const string &prompt);
+// Введення розміру n (2..N) та n елементів масиву
+void input_array(double arr[], int &n);
+// Виведення масиву в рядок у порядку зростання індексів
+void output_array(const double arr[], int n, const string &title);
+
+// Завдання 1: підрахунок і виведення ділянок, на яких елементи зростають (повертає їх кількість)
+int show_increasing_runs(const double arr[], int n);
+// Завдання 1: головна процедура (Array37)
+void task_array37();
+
+// Завдання 2: вставка нульового елемента перед елементом з номером k (нумерація з 1)
+void insert_zero_before(double arr[], int &n, int k);
+// Завдання 2: головна процедура (Array101)
+void task_array101();
+
+// ================= ГОЛОВНА ФУНКЦІЯ (МЕНЮ, Завдання 3) =================
+
+int main() {
+    int menu; // номер вибраного завдання
+    do { // цикл з післяумовою: меню повторюється, поки не введено 0
+        cout << "\n===== Меню (ЛР №6) =====" << endl;
+        cout << "1 - Завдання 1 (Array37): кількість ділянок, на яких елементи зростають" << endl;
+        cout << "2 - Завдання 2 (Array101): вставка нуля перед елементом з номером K" << endl;
+        cout << "0 - Вихід" << endl;
+        menu = input_int_range("Номер завдання: ", 0, 2); // коректне введення номера
+
+        switch (menu) { // вибір завдання
+            case 1: task_array37(); break;
+            case 2: task_array101(); break;
+            case 0: cout << "Вихід з програми..." << endl; break;
+        }
+    } while (menu != 0); // умова виконання: поки не 0
+
+    return 0;
+}
+
+// ================= ВИЗНАЧЕННЯ ФУНКЦІЙ (ПІСЛЯ main) =================
+
+// ---------- Функції введення/виведення ----------
+int input_int_range(const string &prompt, int lo, int hi) {
+    int value;
+    while (true) {
+        cout << prompt;
+        cin >> value;
+        if (cin.eof()) { // кінець вхідного потоку - завершуємо програму
+            cout << "\nКінець введення." << endl;
+            exit(0);
+        }
+        if (cin.fail() || value < lo || value > hi) { // помилка типу або діапазону
+            cin.clear();                                          // скидаємо стан помилки
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');  // видаляємо залишок рядка
+            cout << "Помилка! Введіть ціле число в діапазоні [" << lo << ", " << hi << "]." << endl;
+        } else {
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            return value;
+        }
+    }
+}
+
+double input_double(const string &prompt) {
+    double value;
+    while (true) {
+        cout << prompt;
+        cin >> value;
+        if (cin.eof()) {
+            cout << "\nКінець введення." << endl;
+            exit(0);
+        }
+        if (cin.fail()) {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Помилка! Введіть дійсне число." << endl;
+        } else {
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            return value;
+        }
+    }
+}
+
+void input_array(double arr[], int &n) {
+    n = input_int_range("Кількість елементів n (2.." + to_string(N) + "): ", 2, N);
+    for (int i = 0; i < n; i++) // елементи вводяться з номера 1
+        arr[i] = input_double("A[" + to_string(i + 1) + "] = ");
+}
+
+void output_array(const double arr[], int n, const string &title) {
+    cout << title << endl;
+    cout << setprecision(10); // до 10 значущих цифр
+    for (int i = 0; i < n; i++)
+        cout << arr[i] << " ";
+    cout << endl;
+}
+
+// ---------- Завдання 1: Array37 ----------
+// Дан масив розміру N. Знайти кількість ділянок, на яких його елементи зростають.
+// Ділянка зростання - максимальна послідовність сусідніх елементів, де A[i] < A[i+1].
+// Нова ділянка починається в позиції i, якщо A[i] < A[i+1], а A[i-1] >= A[i] (або i - перший).
+int show_increasing_runs(const double arr[], int n) {
+    int count = 0; // кількість ділянок
+    int i = 0;     // поточний індекс (з 0)
+    while (i < n - 1) { // цикл по парах сусідніх елементів
+        if (arr[i] < arr[i + 1]) { // початок ділянки зростання
+            int j = i;             // шукаємо її кінець
+            while (j < n - 1 && arr[j] < arr[j + 1])
+                j++;
+            count++;
+            cout << "  ділянка " << count << ": A[" << i + 1 << "]..A[" << j + 1 << "]" << endl;
+            i = j; // продовжуємо з кінця ділянки
+        } else {
+            i++;
+        }
+    }
+    return count;
+}
+
+void task_array37() {
+    cout << "\n****** Завдання 1 (Array37): ділянки зростання ******" << endl;
+    double a[MAX_SIZE]; // масив
+    int n;              // кількість елементів
+    input_array(a, n);                          // введення
+    output_array(a, n, "Заданий масив:");        // виведення масиву
+    cout << "Ділянки, на яких елементи зростають:" << endl;
+    int k = show_increasing_runs(a, n);         // підрахунок
+    if (k == 0) cout << "  (таких ділянок немає)" << endl;
+    cout << "Кількість ділянок зростання: " << k << endl;
+}
+
+// ---------- Завдання 2: Array101 ----------
+// Дан масив розміру N і ціле число K (1 <= K <= N). Перед елементом з номером K
+// вставити новий елемент з нульовим значенням. Допоміжні масиви не використовуються.
+void insert_zero_before(double arr[], int &n, int k) {
+    for (int i = n; i > k - 1; i--) // зсуваємо елементи A[K]..A[N] на одну позицію вправо
+        arr[i] = arr[i - 1];
+    arr[k - 1] = 0; // новий нульовий елемент на місці K
+    n++;            // розмір масиву збільшився
+}
+
+void task_array101() {
+    cout << "\n****** Завдання 2 (Array101): вставка нуля перед елементом K ******" << endl;
+    double a[MAX_SIZE]; // масив (з запасом на вставку)
+    int n;              // кількість елементів
+    input_array(a, n);                                  // введення масиву
+    int k = input_int_range("Номер K (1.." + to_string(n) + "): ", 1, n); // введення K
+    output_array(a, n, "Заданий масив:");               // масив до зміни
+    insert_zero_before(a, n, k);                        // перетворення
+    output_array(a, n, "Змінений масив (розмір " + to_string(n) + "):"); // масив після зміни
+}
